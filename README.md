@@ -90,7 +90,7 @@ La traducción necesita conexión a internet.
 ## Instalación
 
 ```bash
-git clone https://github.com/<usuario>/pokemon_learning.git
+git clone https://github.com/opcastil11/pokemon_learning.git
 cd pokemon_learning
 pip install -r requirements.txt
 ```
