@@ -2,6 +2,7 @@
 """Pokemon Deutsch Lernen - Aprende alemán jugando Pokemon.
 GUI que muestra capturas de la Switch con OCR y traducción."""
 
+import argparse
 import ftplib
 import os
 import threading
@@ -17,7 +18,9 @@ from common import (ALBUM_BASES, CAPTURES_DIR, SWITCH_HOST, SWITCH_PORT,
 
 
 class PokemonDeutsch:
-    def __init__(self):
+    def __init__(self, demo_dir=None, demo_interval=4.0):
+        self.demo_dir = demo_dir
+        self.demo_interval = demo_interval
         self.root = tk.Tk()
         self.root.title("Pokemon Deutsch Lernen")
         self.root.geometry("1280x720")
@@ -434,8 +437,23 @@ class PokemonDeutsch:
             self.display_screenshot(image_path)
             self.add_gallery_thumb(image_path, "")
 
+    def demo_poll(self):
+        """Modo demo: procesa las .jpg de una carpeta local, sin Switch."""
+        images = sorted(os.path.join(self.demo_dir, f)
+                        for f in os.listdir(self.demo_dir)
+                        if f.lower().endswith('.jpg'))
+        self.root.after(0, lambda: self.status_var.set(
+            f"Modo demo: {len(images)} capturas en {self.demo_dir}"))
+        for path in images:
+            if not self.running:
+                break
+            text = ocr_dialog(path)
+            self.root.after(0, lambda p=path, t=text: self._on_new_capture(p, t))
+            time.sleep(self.demo_interval)
+
     def start_ftp_thread(self):
-        thread = threading.Thread(target=self.ftp_poll, daemon=True)
+        target = self.demo_poll if self.demo_dir else self.ftp_poll
+        thread = threading.Thread(target=target, daemon=True)
         thread.start()
 
     def run(self):
@@ -446,8 +464,19 @@ class PokemonDeutsch:
         self.running = False
         self.root.destroy()
 
+def parse_args():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--demo", metavar="CARPETA",
+                   help="procesar capturas .jpg de una carpeta local en vez de la Switch")
+    p.add_argument("--interval", type=float, default=4.0,
+                   help="segundos entre capturas en modo demo (por defecto: 4)")
+    return p.parse_args()
+
+
 if __name__ == '__main__':
-    require_host()
+    args = parse_args()
+    if not args.demo:
+        require_host()
     ensure_captures_dir()
-    app = PokemonDeutsch()
+    app = PokemonDeutsch(demo_dir=args.demo, demo_interval=args.interval)
     app.run()

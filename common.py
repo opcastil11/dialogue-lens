@@ -45,21 +45,57 @@ def ensure_captures_dir():
     os.makedirs(CAPTURES_DIR, exist_ok=True)
 
 
-class GoogleTranslator:
-    """Traductor vía el endpoint público gtx de Google Translate.
+def _get_json(url):
+    with urllib.request.urlopen(url, timeout=10) as r:
+        return json.load(r)
 
-    No es una API oficial: puede cambiar o limitar peticiones sin aviso."""
+
+class GoogleTranslator:
+    """Traductor gratuito y sin API key, con varios endpoints de respaldo.
+
+    Ninguno es una API oficial: pueden cambiar o limitar peticiones (HTTP 429)
+    sin aviso. Se prueban en orden y se recuerda el último que funcionó."""
 
     def __init__(self, source=SOURCE_LANG, target=TARGET_LANG):
         self.source, self.target = source, target
+        self.backends = [self._gtx, self._clients5, self._mymemory]
+        self.cache = {}
+
+    def _gtx(self, q):
+        data = _get_json(
+            "https://translate.googleapis.com/translate_a/single?client=gtx"
+            f"&sl={self.source}&tl={self.target}&dt=t&q={q}")
+        return ''.join(seg[0] for seg in data[0] if seg[0])
+
+    def _clients5(self, q):
+        data = _get_json(
+            "https://clients5.google.com/translate_a/t?client=dict-chrome-ex"
+            f"&sl={self.source}&tl={self.target}&q={q}")
+        return data[0] if isinstance(data[0], str) else data[0][0]
+
+    def _mymemory(self, q):
+        data = _get_json("https://api.mymemory.translated.net/get"
+                         f"?q={q}&langpair={self.source}|{self.target}")
+        if data.get("responseStatus") != 200:
+            raise RuntimeError(data.get("responseDetails"))
+        return data["responseData"]["translatedText"]
 
     def translate(self, text):
+        if text in self.cache:
+            return self.cache[text]
         q = urllib.parse.quote(text)
-        url = (f"https://translate.googleapis.com/translate_a/single?client=gtx"
-               f"&sl={self.source}&tl={self.target}&dt=t&q={q}")
-        with urllib.request.urlopen(url, timeout=10) as r:
-            data = json.load(r)
-        return ''.join(seg[0] for seg in data[0] if seg[0])
+        error = None
+        for i, backend in enumerate(self.backends):
+            try:
+                result = backend(q)
+            except Exception as e:
+                error = e
+                continue
+            if i:  # subir el que funcionó al primer lugar
+                self.backends.insert(0, self.backends.pop(i))
+            self.cache[text] = result
+            return result
+        raise RuntimeError(f"traducción no disponible: {error}")
 
 
 def ocr_dialog(image_path):
