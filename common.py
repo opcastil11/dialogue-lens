@@ -10,7 +10,7 @@ import tempfile
 import urllib.parse
 import urllib.request
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 # === CONFIG (variables de entorno) ===
 SWITCH_HOST = os.environ.get("SWITCH_HOST", "")
@@ -98,21 +98,61 @@ class GoogleTranslator:
         raise RuntimeError(f"traducción no disponible: {error}")
 
 
-def ocr_dialog(image_path):
+def find_text_box(gray, threshold=225, fill=0.6):
+    """Busca el recuadro claro del diálogo dentro de la zona recortada.
+
+    Devuelve (x0, y0, x1, y1) o None si no hay un recuadro claro evidente."""
+    w, h = gray.size
+    px = gray.load()
+    rows = [y for y in range(h)
+            if sum(px[x, y] > threshold for x in range(0, w, 4)) > fill * w / 4]
+    if len(rows) < h * 0.2:
+        return None
+    y0, y1 = rows[0], rows[-1]
+    cols = [x for x in range(w)
+            if sum(px[x, y] > threshold for y in range(y0, y1, 2)) > fill * (y1 - y0) / 2]
+    return (cols[0], y0, cols[-1], y1) if cols else None
+
+
+def _clean_word(word):
+    """Quita palabras de basura del OCR (bordes, flecha de «continuar»)."""
+    letters = sum(c.isalpha() for c in word)
+    if letters < 2 or letters < len(word.strip('.,!?…"\'')) / 2:
+        return None
+    # «II» al inicio suele ser «Il» mal leído (IIlumina → Illumina)
+    if word.startswith("II") and len(word) > 2 and word[2].islower():
+        word = "Il" + word[2:]
+    return word
+
+
+def ocr_dialog(image_path, min_conf=50):
     """Recorta el cuadro de diálogo de una captura y le pasa tesseract."""
     img = Image.open(image_path)
     w, h = img.size
     x0, y0, x1, y1 = DIALOG_BOX
-    box = img.crop((int(w * x0), int(h * y0), int(w * x1), int(h * y1)))
+    gray = ImageOps.grayscale(
+        img.crop((int(w * x0), int(h * y0), int(w * x1), int(h * y1))))
+    box = find_text_box(gray)
+    if box:
+        pad = 6
+        gray = gray.crop((box[0] + pad, box[1] + pad, box[2] - pad, box[3] - pad))
     with tempfile.NamedTemporaryFile(suffix=".png") as tmp:
-        box.save(tmp.name)
-        result = subprocess.run(
-            ['tesseract', tmp.name, 'stdout', '-l', OCR_LANG, '--psm', '6'],
+        gray.save(tmp.name)
+        tsv = subprocess.run(
+            ['tesseract', tmp.name, 'stdout', '-l', OCR_LANG, '--psm', '6', 'tsv'],
             capture_output=True, text=True,
-        )
-    lines = [l for l in result.stdout.strip().split('\n')
-             if l.strip() and any(c.isalpha() for c in l)]
-    return '\n'.join(lines)
+        ).stdout
+    lines = {}
+    for row in tsv.splitlines()[1:]:
+        cols = row.split('\t')
+        if len(cols) < 12 or not cols[11].strip():
+            continue
+        if float(cols[10]) < min_conf:
+            continue
+        word = _clean_word(cols[11])
+        if word:
+            lines.setdefault((int(cols[2]), int(cols[3]), int(cols[4])), []).append(word)
+    return '\n'.join(' '.join(words) for words in lines.values())
 
 
 def split_words(text):
@@ -139,3 +179,56 @@ def save_known_words(words):
     ensure_captures_dir()
     with open(KNOWN_WORDS_FILE, 'w', encoding="utf-8") as f:
         f.write('\n'.join(sorted(words)))
+
+
+# === Textos de la interfaz (UI_LANG: "es" o "en") ===
+UI_LANG = os.environ.get("UI_LANG", "es" if TARGET_LANG == "es" else "en")
+
+STRINGS = {
+    "es": {
+        "connecting": "Conectando...",
+        "connected": "Conectado",
+        "reconnecting": "Reconectando...",
+        "downloading": "Descargando {name}...",
+        "capture": "Captura: {name}",
+        "waiting_album": "Esperando capturas... ({n} en el álbum)",
+        "demo": "Modo demo: {n} capturas en {path}",
+        "gallery": "Galería",
+        "new_words": "Palabras nuevas",
+        "show_known": "Ver aprendidas",
+        "clear": "Limpiar",
+        "waiting": "Esperando captura...",
+        "big_title": "Palabras - Última captura",
+        "no_new_words": "Sin palabras nuevas",
+        "no_text": "Sin texto detectado",
+        "known_title": "Palabras aprendidas",
+        "known_count": "Palabras aprendidas: {n}",
+        "no_translation": "(traducción no disponible)",
+    },
+    "en": {
+        "connecting": "Connecting...",
+        "connected": "Connected",
+        "reconnecting": "Reconnecting...",
+        "downloading": "Downloading {name}...",
+        "capture": "Capture: {name}",
+        "waiting_album": "Waiting for captures... ({n} in album)",
+        "demo": "Demo mode: {n} captures in {path}",
+        "gallery": "Gallery",
+        "new_words": "New words",
+        "show_known": "Learned words",
+        "clear": "Clear",
+        "waiting": "Waiting for a capture...",
+        "big_title": "Words - Latest capture",
+        "no_new_words": "No new words",
+        "no_text": "No text detected",
+        "known_title": "Learned words",
+        "known_count": "Learned words: {n}",
+        "no_translation": "(translation unavailable)",
+    },
+}
+
+
+def tr(key, **kwargs):
+    """Texto de la interfaz en el idioma UI_LANG (inglés si no existe)."""
+    table = STRINGS.get(UI_LANG, STRINGS["en"])
+    return table[key].format(**kwargs)

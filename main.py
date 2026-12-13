@@ -12,7 +12,8 @@ from tkinter import font as tkfont
 
 from PIL import Image, ImageTk
 
-from common import (ALBUM_BASES, CAPTURES_DIR, SWITCH_HOST, SWITCH_PORT,
+from common import (ALBUM_BASES, CAPTURES_DIR, SOURCE_LANG, SWITCH_HOST,
+                    SWITCH_PORT, TARGET_LANG, tr,
                     GoogleTranslator, ensure_captures_dir, load_known_words,
                     ocr_dialog, require_host, save_known_words, split_words)
 
@@ -31,7 +32,7 @@ class PokemonDeutsch:
         self.gallery_items = []  # (thumbnail, german_text, spanish_text)
         self.gallery_images = []  # keep references
         self.running = True
-        self.status_var = tk.StringVar(value="Conectando...")
+        self.status_var = tk.StringVar(value=tr("connecting"))
 
         self.setup_ui()
         self.setup_big_window()
@@ -58,7 +59,7 @@ class PokemonDeutsch:
         left = tk.Frame(main, bg="#16213e", width=180)
         left.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 5))
         left.pack_propagate(False)
-        tk.Label(left, text="Galeria", bg="#16213e", fg="#e0e0e0",
+        tk.Label(left, text=tr("gallery"), bg="#16213e", fg="#e0e0e0",
                  font=title_font).pack(pady=5)
         self.gallery_frame = tk.Frame(left, bg="#16213e")
         self.gallery_frame.pack(fill=tk.BOTH, expand=True)
@@ -84,14 +85,14 @@ class PokemonDeutsch:
         right = tk.Frame(main, bg="#16213e", width=280)
         right.pack(side=tk.RIGHT, fill=tk.Y, padx=(5, 0))
         right.pack_propagate(False)
-        tk.Label(right, text="Nuevas Palabras", bg="#16213e", fg="#e0e0e0",
+        tk.Label(right, text=tr("new_words"), bg="#16213e", fg="#e0e0e0",
                  font=title_font).pack(pady=5)
         btn_frame = tk.Frame(right, bg="#16213e")
         btn_frame.pack(fill=tk.X, padx=5, pady=(0, 5))
-        tk.Button(btn_frame, text="Ver aprendidas", bg="#0f3460", fg="white",
+        tk.Button(btn_frame, text=tr("show_known"), bg="#0f3460", fg="white",
                   font=small_font, command=self.show_known_words, relief="flat",
                   cursor="hand2").pack(side=tk.LEFT)
-        tk.Button(btn_frame, text="Limpiar", bg="#e94560", fg="white",
+        tk.Button(btn_frame, text=tr("clear"), bg="#e94560", fg="white",
                   font=small_font, command=self.clear_known_words, relief="flat",
                   cursor="hand2").pack(side=tk.RIGHT)
         self.words_frame = tk.Frame(right, bg="#16213e")
@@ -119,7 +120,7 @@ class PokemonDeutsch:
         center.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         # Screenshot
-        self.img_label = tk.Label(center, bg="#0f0f23", text="Esperando captura...",
+        self.img_label = tk.Label(center, bg="#0f0f23", text=tr("waiting"),
                                    fg="#555555", font=title_font)
         self.img_label.pack(fill=tk.BOTH, expand=True, pady=(0, 5))
 
@@ -130,7 +131,7 @@ class PokemonDeutsch:
         # DE row
         de_row = tk.Frame(text_frame, bg="#16213e")
         de_row.pack(fill=tk.X, padx=5, pady=(8, 2))
-        tk.Label(de_row, text=" DE ", bg="#e94560", fg="white",
+        tk.Label(de_row, text=f" {SOURCE_LANG.upper()} ", bg="#e94560", fg="white",
                  font=small_font).pack(side=tk.LEFT, padx=(0, 8))
         self.german_label = tk.Label(de_row, text="", bg="#16213e", fg="#ffffff",
                                       font=text_font, wraplength=600, justify="left", anchor="w")
@@ -139,7 +140,7 @@ class PokemonDeutsch:
         # ES row
         es_row = tk.Frame(text_frame, bg="#16213e")
         es_row.pack(fill=tk.X, padx=5, pady=(2, 8))
-        tk.Label(es_row, text=" ES ", bg="#0f3460", fg="white",
+        tk.Label(es_row, text=f" {TARGET_LANG.upper()} ", bg="#0f3460", fg="white",
                  font=small_font).pack(side=tk.LEFT, padx=(0, 8))
         self.spanish_label = tk.Label(es_row, text="", bg="#16213e", fg="#a0d0ff",
                                        font=text_font, wraplength=600, justify="left", anchor="w")
@@ -148,14 +149,14 @@ class PokemonDeutsch:
     def setup_big_window(self):
         """Segunda ventana: palabras de la ultima captura en grande, pantalla completa."""
         self.big_win = tk.Toplevel(self.root)
-        self.big_win.title("Palabras - Ultima Captura")
+        self.big_win.title(tr("big_title"))
         self.big_win.configure(bg="#0f0f23")
         self.big_win.attributes("-fullscreen", True)
         self.big_win.bind("<Escape>", lambda e: self.big_win.withdraw())
         self.big_win.protocol("WM_DELETE_WINDOW", self.big_win.withdraw)
         self.big_container = tk.Frame(self.big_win, bg="#0f0f23")
         self.big_container.pack(fill=tk.BOTH, expand=True)
-        tk.Label(self.big_container, text="Esperando captura...",
+        tk.Label(self.big_container, text=tr("waiting"),
                  bg="#0f0f23", fg="#555555",
                  font=tkfont.Font(family="Helvetica", size=32)).pack(expand=True)
 
@@ -164,7 +165,7 @@ class PokemonDeutsch:
         for child in self.big_container.winfo_children():
             child.destroy()
         if not pairs and not german_full:
-            tk.Label(self.big_container, text="Sin palabras nuevas",
+            tk.Label(self.big_container, text=tr("no_new_words"),
                      bg="#0f0f23", fg="#555555",
                      font=tkfont.Font(family="Helvetica", size=32)).pack(expand=True)
             return
@@ -253,11 +254,11 @@ class PokemonDeutsch:
     def show_known_words(self):
         """Ventana con palabras aprendidas."""
         win = tk.Toplevel(self.root)
-        win.title("Palabras Aprendidas")
+        win.title(tr("known_title"))
         win.geometry("400x500")
         win.configure(bg="#1a1a2e")
 
-        tk.Label(win, text=f"Palabras aprendidas: {len(self.known_words)}",
+        tk.Label(win, text=tr("known_count", n=len(self.known_words)),
                  bg="#1a1a2e", fg="#e0e0e0",
                  font=tkfont.Font(family="Helvetica", size=14, weight="bold")).pack(pady=10)
 
@@ -319,7 +320,7 @@ class PokemonDeutsch:
                     spanish_full = self.translator.translate(german_text)
                     self.spanish_label.configure(text=spanish_full)
                 except Exception:
-                    self.spanish_label.configure(text="(traduccion no disponible)")
+                    self.spanish_label.configure(text=tr("no_translation"))
 
                 # Extraer palabras nuevas
                 self.extract_new_words(german_text, spanish_full)
@@ -396,7 +397,7 @@ class PokemonDeutsch:
                     poll_ftp = ftplib.FTP()
                     poll_ftp.connect(SWITCH_HOST, SWITCH_PORT, timeout=5)
                     poll_ftp.login("anonymous", "")
-                    self.root.after(0, lambda: self.status_var.set("Conectado"))
+                    self.root.after(0, lambda: self.status_var.set(tr("connected")))
 
                 files = self.album_files(poll_ftp)
                 if seen is None:
@@ -407,17 +408,17 @@ class PokemonDeutsch:
                     bname = os.path.basename(remote_path)
                     local_file = os.path.join(CAPTURES_DIR, bname)
                     self.root.after(0, lambda b=bname: self.status_var.set(
-                        f"Descargando {b}..."))
+                        tr("downloading", name=b)))
                     self.ftp_download(remote_path, local_file)
                     seen.add(remote_path)
                     text = ocr_dialog(local_file)
                     self.root.after(0, lambda p=local_file, t=text: self._on_new_capture(p, t))
                     self.root.after(0, lambda b=bname: self.status_var.set(
-                        f"Captura: {b}"))
+                        tr("capture", name=b)))
 
                 if not new:
                     self.root.after(0, lambda n=len(files): self.status_var.set(
-                        f"Esperando capturas... ({n} en album)"))
+                        tr("waiting_album", n=n)))
 
                 time.sleep(1)
 
@@ -425,7 +426,7 @@ class PokemonDeutsch:
                 break
             except Exception:
                 poll_ftp = None
-                self.root.after(0, lambda: self.status_var.set("Reconectando..."))
+                self.root.after(0, lambda: self.status_var.set(tr("reconnecting")))
                 time.sleep(1)
 
     def _on_new_capture(self, image_path, german_text):
@@ -443,7 +444,7 @@ class PokemonDeutsch:
                         for f in os.listdir(self.demo_dir)
                         if f.lower().endswith('.jpg'))
         self.root.after(0, lambda: self.status_var.set(
-            f"Modo demo: {len(images)} capturas en {self.demo_dir}"))
+            tr("demo", n=len(images), path=self.demo_dir)))
         for path in images:
             if not self.running:
                 break

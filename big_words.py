@@ -7,13 +7,13 @@ import threading
 import tkinter as tk
 from tkinter import font as tkfont
 
-from common import CAPTURES_DIR, GoogleTranslator, ocr_dialog, split_words
+from common import CAPTURES_DIR, GoogleTranslator, ocr_dialog, split_words, tr
 
 
 class BigWords:
     def __init__(self):
         self.root = tk.Tk()
-        self.root.title("Palabras - Ultima Captura")
+        self.root.title(tr("big_title"))
         self.root.geometry("1000x600")
         self.root.configure(bg="#0f0f23")
 
@@ -23,7 +23,7 @@ class BigWords:
         self.translator = GoogleTranslator()
         self.last_mtime = 0
         self.processing = False
-        self.show_message("Esperando captura...")
+        self.show_message(tr("waiting"))
         self.poll()
 
     def show_message(self, text):
@@ -49,7 +49,7 @@ class BigWords:
             child.destroy()
 
         if not pairs:
-            self.show_message("Sin palabras nuevas")
+            self.show_message(tr("no_new_words"))
             return
 
         self.container.columnconfigure(0, weight=1)
@@ -82,7 +82,7 @@ class BigWords:
                 pairs = self.extract_and_translate(text)
                 self.root.after(0, lambda: self.update_words(pairs))
             else:
-                self.root.after(0, lambda: self.show_message("Sin texto detectado"))
+                self.root.after(0, lambda: self.show_message(tr("no_text")))
             self.last_mtime = mtime
         except Exception:
             pass

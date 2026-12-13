@@ -1,93 +1,106 @@
+<p align="right"><b>English</b> · <a href="README.es.md">Español</a></p>
+
 <h1 align="center">Pokemon Deutsch Lernen</h1>
 
 <p align="center">
-  <b>Aprende alemán jugando en la Nintendo Switch.</b><br>
-  Saca una captura con un diálogo en pantalla y en ~3 segundos tienes el texto, su traducción y las palabras nuevas.
+  <b>Learn a language while playing on your Nintendo Switch.</b><br>
+  Take a screenshot when a dialogue is on screen; about 3 seconds later you get the text, its translation and the new words.
 </p>
 
 <p align="center">
   <img alt="Python 3.8+" src="https://img.shields.io/badge/python-3.8%2B-blue">
   <img alt="Tesseract OCR" src="https://img.shields.io/badge/OCR-tesseract-green">
-  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-lightgrey">
+  <img alt="Any language" src="https://img.shields.io/badge/languages-any-orange">
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-lightgrey">
 </p>
 
 <p align="center">
-  <img src="docs/app.jpg" alt="Ventana principal: captura del juego, texto en alemán con su traducción, galería y lista de palabras nuevas" width="900">
+  <img src="docs/demo.gif" alt="Demo: four in-game screenshots arrive one after another; each one shows the German text, its translation and the new words" width="900"><br>
+  <sub>Demo mode with real screenshots (<a href="docs/demo.mp4">MP4 version</a>)</sub>
 </p>
+
+> **Works with any language.** It only needs Tesseract to support the game's language and the translator to support the language pair. We have tested it with **German → Spanish** and **German → English**; other combinations should work by changing [three variables](#other-languages). If you try one, tell us in an issue.
 
 ---
 
-## Índice
+## Contents
 
-- [Qué hace](#qué-hace)
-- [Cómo funciona](#cómo-funciona)
-- [Requisitos](#requisitos)
-- [Instalación](#instalación)
-- [Uso](#uso)
-- [Configuración](#configuración)
-- [Herramientas incluidas](#herramientas-incluidas)
-- [Detalles técnicos](#detalles-técnicos)
-- [Problemas conocidos](#problemas-conocidos)
-- [Contribuir](#contribuir)
-- [Licencia](#licencia)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Included tools](#included-tools)
+- [Technical details](#technical-details)
+- [Known issues](#known-issues)
+- [Contributing](#contributing)
+- [License](#license)
 
-## Qué hace
+## Features
 
-- 📸 **Detecta las capturas al instante**: vigila el álbum de la Switch por FTP, sin cables ni pasar la microSD.
-- 🔤 **Lee el diálogo con OCR**: recorta el cuadro de texto y lo lee con Tesseract.
-- 🌍 **Traduce todo**: la frase completa y cada palabra por separado, del alemán al español (o entre otros idiomas que elijas).
-- 🧠 **Recuerda lo que sabes**: solo muestra palabras que no has visto antes. Haz clic en una para marcarla como aprendida.
-- 🖥️ **Ventana grande**: una segunda ventana en pantalla completa muestra el vocabulario de la última captura en letra grande, para leerlo desde el sofá.
-- 🖼️ **Galería**: todas las capturas de la sesión; haz clic en una para volver a verla.
+- 📸 **Picks up screenshots instantly**: watches the Switch album over FTP, with no cables or swapping the microSD card.
+- 🔤 **Reads the dialogue with OCR**: finds the dialogue box in the image and reads only what is inside, with Tesseract.
+- 🌍 **Translates everything**: the full sentence and each word on its own, between whichever languages you choose.
+- 🧠 **Remembers what you know**: only shows words you haven't seen before. Click one to mark it as learned.
+- 🖥️ **Big-text window**: a second fullscreen window shows the latest vocabulary in large type, readable from the couch.
+- 🖼️ **Gallery**: every screenshot from the session; click one to see it again.
+- 🗣️ **Interface in English or Spanish**.
 
 <p align="center">
-  <img src="docs/palabras.png" alt="Ventana grande: frase original, traducción y lista de palabras alemán → español en letra grande" width="800">
+  <img src="docs/app_en.png" alt="Main window in English: in-game screenshot, German text with its English translation, gallery and list of new words" width="900">
 </p>
 
-## Cómo funciona
+<p align="center">
+  <img src="docs/palabras.png" alt="Big-text window: original sentence, translation and a large word-by-word list" width="800">
+</p>
+
+## How it works
 
 ```mermaid
 flowchart LR
     subgraph Switch["🎮 Nintendo Switch"]
-        A["Botón de captura"] --> B["Álbum en la microSD<br/>Nintendo/Album/AAAA/MM/DD"]
-        B --> C["Servidor FTP<br/>(sys-ftpd / ftpd)"]
+        A["Capture button"] --> B["Album on microSD<br/>Nintendo/Album/YYYY/MM/DD"]
+        B --> C["FTP server<br/>(sys-ftpd / ftpd)"]
     end
 
     subgraph PC["💻 PC — main.py"]
-        D["Polling cada 1 s<br/>(comando STAT)"] -->|"captura nueva"| E["Descarga<br/>(FTP pasivo)"]
-        E --> F["Recorte del<br/>cuadro de diálogo"]
-        F --> G["OCR<br/>tesseract -l deu"]
-        G --> H["Traducción<br/>frase + palabras"]
-        H --> I{"¿Palabra<br/>conocida?"}
-        I -->|no| J["Lista de palabras nuevas<br/>+ ventana grande"]
-        I -->|sí| K["Se omite"]
-        J -->|"clic = aprendida"| L[(".known_words")]
+        D["Poll every 1 s<br/>(STAT command)"] -->|"new screenshot"| E["Download<br/>(passive FTP)"]
+        E --> F["Find the<br/>dialogue box"]
+        F --> G["OCR<br/>tesseract"]
+        G --> H["Translation<br/>sentence + words"]
+        H --> I{"Known<br/>word?"}
+        I -->|no| J["New words list<br/>+ big-text window"]
+        I -->|yes| K["Skipped"]
+        J -->|"click = learned"| L[(".known_words")]
         L -.-> I
     end
 
-    C <-->|"Wi-Fi local"| D
-    H <-->|"HTTPS"| T["🌐 Google Translate<br/>(con respaldos)"]
+    C <-->|"Local Wi-Fi"| D
+    H <-->|"HTTPS"| T["🌐 Google Translate<br/>(with fallbacks)"]
 ```
 
-## Requisitos
+## Requirements
 
-### En la Switch
+### On the Switch
 
-- Un servidor FTP corriendo en la consola, por ejemplo [sys-ftpd](https://github.com/cathery/sys-ftpd) o [ftpd](https://github.com/mtheall/ftpd), con acceso anónimo. Requiere firmware personalizado.
-- Las capturas guardadas en la microSD: *Configuración → Gestión de datos → Gestionar capturas*.
-- La consola y el PC conectados a la misma red.
+- An FTP server running on the console, such as [sys-ftpd](https://github.com/cathery/sys-ftpd) or [ftpd](https://github.com/mtheall/ftpd), with anonymous access. This requires custom firmware.
+- Screenshots saved to the microSD card: *System Settings → Data Management → Manage Screenshots*.
+- The console and the PC on the same network.
 
-### En el PC
+> No Switch at hand? Try it with your own screenshots in [demo mode](#demo-mode-no-switch).
 
-| Dependencia | Debian / Ubuntu | macOS (Homebrew) |
+### On the PC
+
+| Dependency | Debian / Ubuntu | macOS (Homebrew) |
 |---|---|---|
-| Python 3.8+ con Tkinter | `sudo apt install python3 python3-tk` | `brew install python python-tk` |
-| Tesseract + alemán | `sudo apt install tesseract-ocr tesseract-ocr-deu` | `brew install tesseract tesseract-lang` |
+| Python 3.8+ with Tkinter | `sudo apt install python3 python3-tk` | `brew install python python-tk` |
+| Tesseract + the game's language | `sudo apt install tesseract-ocr tesseract-ocr-deu` | `brew install tesseract tesseract-lang` |
 | Pillow | `pip install -r requirements.txt` | `pip install -r requirements.txt` |
 
-La traducción necesita conexión a internet.
+Translation needs an internet connection.
 
-## Instalación
+## Installation
 
 ```bash
 git clone https://github.com/opcastil11/pokemon_learning.git
@@ -95,98 +108,108 @@ cd pokemon_learning
 pip install -r requirements.txt
 ```
 
-## Uso
+## Usage
 
-1. Arranca el servidor FTP en la Switch y anota su IP.
-2. En el PC:
+1. Start the FTP server on the Switch and note its IP address.
+2. On the PC:
 
    ```bash
-   SWITCH_HOST=192.168.1.50 python3 main.py
+   SWITCH_HOST=192.168.1.50 TARGET_LANG=en python3 main.py
    ```
 
-3. Juega. Cuando aparezca un diálogo, pulsa el botón de captura.
+3. Play. When a dialogue appears, press the capture button.
 
-Al arrancar no muestra las capturas viejas, solo las que saques a partir de ese momento.
+Old screenshots are ignored at startup; only the ones you take from then on are shown.
 
-### Modo demo (sin Switch)
+### Demo mode (no Switch)
 
-Para probar la app o trabajar en ella sin la consola, pásale una carpeta con capturas `.jpg`:
+To try the app or work on it without the console, point it to a folder of `.jpg` screenshots:
 
 ```bash
-python3 main.py --demo ~/mis_capturas --interval 4
+python3 main.py --demo ~/my_screenshots --interval 4
 ```
 
-Procesa las imágenes una por una, como si llegaran de la Switch.
+It processes the images one by one, as if they were arriving from the Switch. The demo above was recorded this way.
 
-### Atajos
+### Controls
 
-| Acción | Cómo |
+| Action | How |
 |---|---|
-| Marcar palabra como aprendida | Clic en la palabra (lista derecha) |
-| Ver todas las aprendidas | Botón **Ver aprendidas** |
-| Olvidar todas | Botón **Limpiar** |
-| Volver a una captura anterior | Clic en su miniatura (galería) |
-| Ocultar la ventana grande | `Esc` |
+| Mark a word as learned | Click the word (right-hand list) |
+| See all learned words | **Learned words** button |
+| Forget them all | **Clear** button |
+| Go back to an earlier screenshot | Click its thumbnail (gallery) |
+| Hide the big-text window | `Esc` |
 
-## Configuración
+## Configuration
 
-Todo se configura con variables de entorno:
+Everything is set with environment variables:
 
-| Variable | Por defecto | Descripción |
+| Variable | Default | Description |
 |---|---|---|
-| `SWITCH_HOST` | *(obligatoria salvo en `--demo`)* | IP de la Switch en tu red. |
-| `SWITCH_PORT` | `5000` | Puerto del servidor FTP. |
-| `SWITCH_ALBUM_DIRS` | `/emuMMC/SD00/Nintendo/Album:/Nintendo/Album` | Carpetas del álbum a vigilar, separadas por `:`. |
-| `OCR_LANG` | `deu` | Idioma de Tesseract. |
-| `SOURCE_LANG` | `de` | Idioma del juego. |
-| `TARGET_LANG` | `es` | Idioma al que se traduce. |
-| `CAPTURES_DIR` | `./capturas` | Dónde se guardan las capturas descargadas y `.known_words`. |
+| `SWITCH_HOST` | *(required except with `--demo`)* | The Switch's IP address on your network. |
+| `SWITCH_PORT` | `5000` | FTP server port. |
+| `SWITCH_ALBUM_DIRS` | `/emuMMC/SD00/Nintendo/Album:/Nintendo/Album` | Album folders to watch, separated by `:`. |
+| `OCR_LANG` | `deu` | Tesseract language code ([list](https://tesseract-ocr.github.io/tessdoc/Data-Files-in-different-versions.html)). |
+| `SOURCE_LANG` | `de` | Game language (ISO 639-1 code). |
+| `TARGET_LANG` | `es` | Language to translate into. |
+| `UI_LANG` | `es` if `TARGET_LANG=es`, otherwise `en` | Interface language (`es` or `en`). |
+| `CAPTURES_DIR` | `./capturas` | Where downloaded screenshots and `.known_words` are stored. |
 
-**Otros idiomas.** Por ejemplo, para aprender francés con traducción al inglés:
+### Other languages
+
+Three variables set the language pair. For example, playing in **Japanese** with English translation:
 
 ```bash
-OCR_LANG=fra SOURCE_LANG=fr TARGET_LANG=en SWITCH_HOST=192.168.1.50 python3 main.py
+sudo apt install tesseract-ocr-jpn
+OCR_LANG=jpn SOURCE_LANG=ja TARGET_LANG=en SWITCH_HOST=192.168.1.50 python3 main.py
 ```
 
-(instala antes el idioma de Tesseract: `sudo apt install tesseract-ocr-fra`).
+Or **French → Spanish**: `OCR_LANG=fra SOURCE_LANG=fr TARGET_LANG=es`.
 
-**Otros juegos.** El recorte del cuadro de diálogo (`DIALOG_BOX` en `common.py`) está ajustado a los juegos de Pokémon: 8–92 % del ancho y 72–97 % del alto. Si tu juego pone el texto en otro sitio, cambia esos valores.
+> Splitting into words assumes the text separates words with spaces. In languages without spaces (Japanese, Chinese) the full-sentence translation works, but the word list won't be useful yet.
 
-## Herramientas incluidas
+### Other games
 
-| Archivo | Qué hace |
+The search area for the dialogue box (`DIALOG_BOX` in `common.py`) is tuned for Pokémon games: 8–92 % of the width and 72–97 % of the height. Within that area the app looks for a light box and reads only what is inside. If your game puts its text elsewhere, change those values.
+
+## Included tools
+
+| File | What it does |
 |---|---|
-| `main.py` | App principal: captura, texto, traducción, palabras nuevas, galería y ventana grande. |
-| `common.py` | Configuración, OCR, traducción y palabras conocidas (lo usan los demás). |
-| `big_words.py` | Solo la ventana de palabras grandes; vigila la carpeta `capturas/`. Útil en una segunda pantalla. |
-| `ocr_cli.py` | Versión de terminal: solo OCR, sin GUI ni traducción. Mira solo la carpeta del día de hoy. |
-| `sync_album.sh` | Copia en bucle todo el álbum de la Switch a una carpeta local (`wget`). |
+| `main.py` | Main app: screenshot, text, translation, new words, gallery and big-text window. |
+| `common.py` | Configuration, OCR, translation, known words and interface strings (shared by the others). |
+| `big_words.py` | Only the big-text window; watches the `capturas/` folder. Handy on a second screen. |
+| `ocr_cli.py` | Terminal version: OCR only, no GUI or translation. Only looks at today's folder. |
+| `sync_album.sh` | Copies the whole Switch album to a local folder in a loop (`wget`). |
 
-## Detalles técnicos
+## Technical details
 
-- **Detección sin bloqueos**: el listado se hace con el comando `STAT` sobre la conexión de control, sin abrir un canal de datos, porque los servidores FTP de la Switch se cuelgan con listados frecuentes. Se recorre `Album/AAAA/MM/DD/` entero y se comparan los archivos con los vistos al arrancar.
-- **Cualquier fecha**: se buscan capturas nuevas en todas las carpetas, no solo en la de hoy, porque el reloj de la Switch puede estar mal.
-- **Modo pasivo**: las descargas usan otra conexión FTP en modo pasivo; el modo activo se cuelga si el PC no acepta conexiones entrantes.
-- **Traducción gratuita y sin API key**: se prueba el endpoint `gtx` de Google Translate, luego `clients5` y luego [MyMemory](https://mymemory.translated.net/). Se recuerda el último que funcionó y se guardan en caché las traducciones de la sesión.
+- **Non-blocking detection**: listing uses the `STAT` command over the control connection, without opening a data channel, because the Switch FTP servers hang with frequent listings. The whole `Album/YYYY/MM/DD/` tree is walked and compared with the files seen at startup.
+- **Any date**: new screenshots are looked for in every folder, not just today's, because the Switch clock can be wrong.
+- **Passive mode**: downloads use a separate FTP connection in passive mode; active mode hangs if the PC does not accept incoming connections.
+- **Clean OCR**: the dialogue box is located by looking for a light area, so the game background stays out. Words with low Tesseract confidence or no letters (box borders, the "continue" arrow) are dropped.
+- **Free translation, no API key**: it tries Google Translate's `gtx` endpoint, then `clients5`, then [MyMemory](https://mymemory.translated.net/). It remembers the last one that worked and caches translations for the session.
 
-## Problemas conocidos
+## Known issues
 
-- **«Traducción no disponible»**: ninguno de los servicios gratuitos respondió (suelen limitar con HTTP 429). Espera un rato y vuelve a intentarlo.
-- **Ruido en el OCR**: a veces aparecen caracteres sueltos de los bordes del cuadro de diálogo o del nombre del personaje.
-- **Álbumes grandes**: recorrer el álbum tarda ~2 s con ≈270 capturas. Si crece mucho, borra capturas viejas de la Switch.
+- **"Translation unavailable"**: none of the free services responded (they tend to rate-limit with HTTP 429). Wait a while and try again.
+- **Word-by-word translation has no context**: `Sie` may come out as "she" when in that sentence it means "you". The full-sentence translation is the reliable one.
+- **Large albums**: walking the album takes about 2 s with ≈270 screenshots. If it grows a lot, delete old screenshots from the Switch.
 
-## Contribuir
+## Contributing
 
-Los *issues* y *pull requests* son bienvenidos. Ideas pendientes:
+Issues and pull requests are welcome. Open ideas:
 
-- Limpiar mejor el ruido del OCR.
-- Exportar las palabras aprendidas a Anki.
-- Perfiles de recorte para otros juegos.
+- Test and document more language pairs.
+- Export learned words to Anki.
+- Crop profiles for other games.
+- Word segmentation for languages without spaces.
 
-Para desarrollar sin la consola, usa el [modo demo](#modo-demo-sin-switch).
+To develop without the console, use [demo mode](#demo-mode-no-switch).
 
-## Licencia
+## License
 
 [MIT](LICENSE).
 
-> Proyecto de fans sin relación con Nintendo, Game Freak ni The Pokémon Company. «Pokémon» y «Nintendo Switch» son marcas de sus respectivos dueños. Las imágenes del juego que aparecen en las capturas de este README son propiedad de sus titulares y se muestran solo para ilustrar el funcionamiento de la herramienta.
+> Fan project not affiliated with Nintendo, Game Freak or The Pokémon Company. "Pokémon" and "Nintendo Switch" are trademarks of their respective owners. The game images in this README's screenshots and demo belong to their owners and are shown only to illustrate how the tool works.
