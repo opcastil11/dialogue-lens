@@ -1,6 +1,6 @@
 <p align="right"><a href="README.md">English</a> · <b>Español</b></p>
 
-<h1 align="center">Pokemon Deutsch Lernen</h1>
+<h1 align="center">🔎 Dialogue Lens</h1>
 
 <p align="center">
   <b>Aprende idiomas jugando en la Nintendo Switch.</b><br>
@@ -103,8 +103,8 @@ La traducción necesita conexión a internet.
 ## Instalación
 
 ```bash
-git clone https://github.com/opcastil11/pokemon_learning.git
-cd pokemon_learning
+git clone https://github.com/opcastil11/dialogue-lens.git
+cd dialogue-lens
 pip install -r requirements.txt
 ```
 
@@ -212,4 +212,4 @@ Para desarrollar sin la consola, usa el [modo demo](#modo-demo-sin-switch).
 
 [MIT](LICENSE).
 
-> Proyecto de fans sin relación con Nintendo, Game Freak ni The Pokémon Company. «Pokémon» y «Nintendo Switch» son marcas de sus respectivos dueños. Las imágenes del juego que aparecen en las capturas y la demo de este README son propiedad de sus titulares y se muestran solo para ilustrar el funcionamiento de la herramienta.
+> Proyecto independiente, sin relación con Nintendo, Game Freak ni The Pokémon Company. «Pokémon» y «Nintendo Switch» son marcas de sus respectivos dueños. Las imágenes del juego que aparecen en las capturas y la demo de este README son propiedad de sus titulares y se muestran solo para ilustrar el funcionamiento de la herramienta.

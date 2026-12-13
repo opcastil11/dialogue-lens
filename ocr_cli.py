@@ -48,7 +48,7 @@ def try_list_and_download(remote_dir, last_file):
 def main():
     require_host()
     ensure_captures_dir()
-    print("=== Pokemon OCR - Esperando capturas ===")
+    print("=== Dialogue Lens (OCR) - Esperando capturas ===")
     print("Toma una captura en la Switch y el texto aparecerá aquí")
     print("Presiona Ctrl+C para detener")
     print()

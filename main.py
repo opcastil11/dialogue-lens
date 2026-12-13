@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Pokemon Deutsch Lernen - Aprende alemán jugando Pokemon.
-GUI que muestra capturas de la Switch con OCR y traducción."""
+"""Dialogue Lens: aprende idiomas jugando en la Nintendo Switch.
+GUI que muestra las capturas con OCR del diálogo, traducción y vocabulario."""
 
 import argparse
 import ftplib
@@ -18,12 +18,12 @@ from common import (ALBUM_BASES, CAPTURES_DIR, SOURCE_LANG, SWITCH_HOST,
                     ocr_dialog, require_host, save_known_words, split_words)
 
 
-class PokemonDeutsch:
+class DialogueLens:
     def __init__(self, demo_dir=None, demo_interval=4.0):
         self.demo_dir = demo_dir
         self.demo_interval = demo_interval
         self.root = tk.Tk()
-        self.root.title("Pokemon Deutsch Lernen")
+        self.root.title("Dialogue Lens")
         self.root.geometry("1280x720")
         self.root.configure(bg="#1a1a2e")
 
@@ -479,5 +479,5 @@ if __name__ == '__main__':
     if not args.demo:
         require_host()
     ensure_captures_dir()
-    app = PokemonDeutsch(demo_dir=args.demo, demo_interval=args.interval)
+    app = DialogueLens(demo_dir=args.demo, demo_interval=args.interval)
     app.run()
